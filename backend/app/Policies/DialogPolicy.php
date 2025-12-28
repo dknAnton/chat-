@@ -45,7 +45,7 @@ class DialogPolicy
      */
     public function delete(User $user, Dialog $dialog): bool
     {
-        return false;
+        return $user->id === $dialog->user_id;
     }
 
     /**

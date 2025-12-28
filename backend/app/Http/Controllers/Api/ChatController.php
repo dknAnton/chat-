@@ -45,22 +45,35 @@ class ChatController extends Controller
         ]);
     }
 
+    public function destroy(Dialog $dialog)
+    {
+        $this->authorize('delete', $dialog);
+
+        $this->chatService->deleteDialog($dialog);
+
+        return response()->json(['message' => 'Deleted']);
+    }
+
     public function sendMessage(Request $request, Dialog $dialog)
     {
         $this->authorize('view', $dialog);
 
         $validated = $request->validate([
             'content' => 'required|string',
+            'role' => 'sometimes|string|in:user,assistant,system',
         ]);
 
         // Сообщение пользователя
         $message = $this->chatService->sendMessage(
             $dialog,
-            $validated['content']
+            $validated['content'],
+            $validated['role'] ?? 'user'
         );
 
         // Ассистент отвечает через Ollama (не блокируем пользователя при ошибке)
-        $this->chatService->generateAssistantReply($dialog);
+        if (($validated['role'] ?? 'user') === 'user') {
+            $this->chatService->generateAssistantReply($dialog);
+        }
 
         return response()->json($message, 201);
     }

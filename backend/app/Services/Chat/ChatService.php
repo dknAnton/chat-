@@ -29,7 +29,9 @@ class ChatService extends BaseService
         ]);
 
         // Шлём событие всем, включая инициатора, чтобы сразу увидеть сообщение
-        broadcast(new MessageSent($message));
+        if ($role !== 'system') {
+            broadcast(new MessageSent($message));
+        }
 
         return $message;
     }
@@ -41,7 +43,15 @@ class ChatService extends BaseService
 
     public function getMessages(Dialog $dialog)
     {
-        return $dialog->messages()->orderBy('created_at')->get();
+        return $dialog->messages()
+            ->where('role', '!=', 'system')
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function deleteDialog(Dialog $dialog): void
+    {
+        $dialog->delete();
     }
 
     /**

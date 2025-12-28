@@ -38,7 +38,7 @@ return [
     'ollama' => [
         // Если backend в контейнере, по умолчанию стучимся на host.docker.internal
         'endpoint' => env('OLLAMA_ENDPOINT', 'http://host.docker.internal:11434'),
-        'model' => env('OLLAMA_MODEL', 'llama3.1'),
+        'model' => env('OLLAMA_MODEL', 'deepseek-v3.1:671b-cloud'),
         'timeout' => env('OLLAMA_TIMEOUT', 120),
     ],
 

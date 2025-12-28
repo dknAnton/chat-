@@ -13,6 +13,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Chat
-    Route::apiResource('dialogs', \App\Http\Controllers\Api\ChatController::class)->only(['index', 'store', 'show']);
+    Route::apiResource('dialogs', \App\Http\Controllers\Api\ChatController::class)->only(['index', 'store', 'show', 'destroy']);
     Route::post('dialogs/{dialog}/messages', [\App\Http\Controllers\Api\ChatController::class, 'sendMessage']);
 });

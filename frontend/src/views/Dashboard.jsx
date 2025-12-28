@@ -8,7 +8,8 @@ import {
     User,
     Menu,
     X,
-    MoreVertical
+    MoreVertical,
+    Trash
 } from 'lucide-react';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
@@ -25,11 +26,13 @@ export default function Dashboard() {
         send,
         createNewDialog,
         loading,
-        assistantTyping
+        assistantTyping,
+        removeDialog
     } = useChat();
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [input, setInput] = useState('');
+    const [dialogToDelete, setDialogToDelete] = useState(null);
     const messagesEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -48,6 +51,15 @@ export default function Dashboard() {
         setInput('');
         await send(content);
     };
+
+    const confirmDelete = async () => {
+        if (dialogToDelete) {
+            await removeDialog(dialogToDelete.id);
+            setDialogToDelete(null);
+        }
+    };
+
+    const cancelDelete = () => setDialogToDelete(null);
 
     return (
         <div className="flex h-[calc(100vh-120px)] min-h-[70vh] overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm">
@@ -84,38 +96,54 @@ export default function Dashboard() {
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2">
                     {dialogs.map(dialog => (
-                        <button
+                        <div
                             key={dialog.id}
-                            onClick={() => {
-                                selectDialog(dialog.id);
-                                setSidebarOpen(false);
-                            }}
                             className={clsx(
-                                "w-full text-left p-3 rounded-xl transition-all duration-200 flex items-start gap-3 group relative overflow-hidden",
+                                "w-full p-3 rounded-xl transition-all duration-200 flex items-start gap-3 group relative overflow-hidden",
                                 activeDialog?.id === dialog.id
                                     ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200"
                                     : "hover:bg-gray-100 text-gray-700 hover:scale-[1.02]"
                             )}
                         >
-                            <MessageSquare className={clsx(
-                                "w-5 h-5 mt-0.5",
-                                activeDialog?.id === dialog.id ? "text-indigo-200" : "text-gray-400 group-hover:text-indigo-500"
-                            )} />
-                            <div className="flex-1 min-w-0">
-                                <p className={clsx(
-                                    "font-medium truncate",
-                                    activeDialog?.id === dialog.id ? "text-white" : "text-gray-900"
-                                )}>
-                                    {dialog.title || 'New Conversation'}
-                                </p>
-                                <p className={clsx(
-                                    "text-xs mt-1 truncate",
-                                    activeDialog?.id === dialog.id ? "text-indigo-100" : "text-gray-500"
-                                )}>
-                                    {dayjs(dialog.created_at).fromNow()}
-                                </p>
-                            </div>
-                        </button>
+                            <button
+                                onClick={() => {
+                                    selectDialog(dialog.id);
+                                    setSidebarOpen(false);
+                                }}
+                                className="flex items-start gap-3 flex-1 text-left"
+                            >
+                                <MessageSquare className={clsx(
+                                    "w-5 h-5 mt-0.5",
+                                    activeDialog?.id === dialog.id ? "text-indigo-200" : "text-gray-400 group-hover:text-indigo-500"
+                                )} />
+                                <div className="flex-1 min-w-0">
+                                    <p className={clsx(
+                                        "font-medium truncate",
+                                        activeDialog?.id === dialog.id ? "text-white" : "text-gray-900"
+                                    )}>
+                                        {dialog.title || 'New Conversation'}
+                                    </p>
+                                    <p className={clsx(
+                                        "text-xs mt-1 truncate",
+                                        activeDialog?.id === dialog.id ? "text-indigo-100" : "text-gray-500"
+                                    )}>
+                                        {dayjs(dialog.created_at).fromNow()}
+                                    </p>
+                                </div>
+                            </button>
+                            <button
+                                onClick={() => setDialogToDelete(dialog)}
+                                className={clsx(
+                                    "p-2 rounded-full transition-colors",
+                                    activeDialog?.id === dialog.id
+                                        ? "text-white hover:bg-indigo-500/40"
+                                        : "text-slate-500 hover:bg-slate-100"
+                                )}
+                                title="Удалить диалог"
+                            >
+                                <Trash className="w-4 h-4" />
+                            </button>
+                        </div>
                     ))}
 
                     {dialogs.length === 0 && (
@@ -260,6 +288,40 @@ export default function Dashboard() {
                     </div>
                 )}
             </div>
+
+            {/* Delete confirmation modal */}
+            {dialogToDelete && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+                    <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+                                <Trash className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1">
+                                <h3 className="text-lg font-semibold text-slate-900">Удалить диалог?</h3>
+                                <p className="text-sm text-slate-600 mt-1">
+                                    Будут удалены все сообщения в диалоге «{dialogToDelete.title || 'Без названия'}».
+                                    Действие необратимо.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                onClick={cancelDelete}
+                                className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                            >
+                                Отмена
+                            </button>
+                            <button
+                                onClick={confirmDelete}
+                                className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors"
+                            >
+                                Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

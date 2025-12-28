@@ -4,6 +4,7 @@ import GuestLayout from "./components/GuestLayout";
 import Login from "./views/Login";
 import Signup from "./views/Signup";
 import Dashboard from "./views/Dashboard";
+import Personas from "./views/Personas";
 
 const router = createBrowserRouter([
     {
@@ -17,6 +18,10 @@ const router = createBrowserRouter([
             {
                 path: "/dashboard",
                 element: <Dashboard />
+            },
+            {
+                path: "/personas",
+                element: <Personas />
             }
         ]
     },

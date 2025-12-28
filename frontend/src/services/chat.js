@@ -15,7 +15,12 @@ export const getDialog = async (id) => {
     return response.data;
 };
 
-export const sendMessage = async (dialogId, content) => {
-    const response = await api.post(`/dialogs/${dialogId}/messages`, { content });
+export const sendMessage = async (dialogId, content, role = 'user') => {
+    const response = await api.post(`/dialogs/${dialogId}/messages`, { content, role });
     return response.data;
+};
+
+export const deleteDialog = async (id) => {
+    await api.delete(`/dialogs/${id}`);
+    return true;
 };

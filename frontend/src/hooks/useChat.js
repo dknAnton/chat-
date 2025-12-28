@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { getDialogs, getDialog, sendMessage, createDialog } from '../services/chat';
+import { getDialogs, getDialog, sendMessage, createDialog, deleteDialog as deleteDialogApi } from '../services/chat';
 import { echo } from '../services/echo';
 
 export const useChat = () => {
@@ -156,6 +156,34 @@ export const useChat = () => {
         return () => stopFallbackPolling();
     }, []);
 
+    const removeDialog = async (id) => {
+        try {
+            await deleteDialogApi(id);
+            setDialogs(prev => prev.filter(d => d.id !== id));
+            if (activeDialog?.id === id) {
+                setActiveDialog(null);
+                setMessages([]);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const startPersonaDialog = async (persona) => {
+        try {
+            const dialog = await createNewDialog(persona.title);
+            if (dialog?.id) {
+                // Системное сообщение с характером
+                await sendMessage(dialog.id, persona.prompt, 'system');
+                // Подтягиваем диалог и переключаемся
+                await selectDialog(dialog.id);
+            }
+            return dialog;
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
     return {
         dialogs,
         activeDialog,
@@ -165,6 +193,8 @@ export const useChat = () => {
         assistantTyping,
         selectDialog,
         send,
-        createNewDialog
+        createNewDialog,
+        removeDialog,
+        startPersonaDialog
     };
 };

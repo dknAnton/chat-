@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useChat } from '../hooks/useChat';
-import { Bot, Sparkles } from 'lucide-react';
+import { Bot, Sparkles, Plus, Save, Trash } from 'lucide-react';
 import clsx from 'clsx';
 
 const characters = [
@@ -163,7 +163,51 @@ const characters = [
 export default function Personas() {
     const { startPersonaDialog, activeDialog, selectDialog } = useChat();
 
-    const cards = useMemo(() => characters, []);
+    const [custom, setCustom] = useState([]);
+    const [form, setForm] = useState({
+        title: '',
+        subtitle: '',
+        userSummary: '',
+        prompt: '',
+    });
+
+    useEffect(() => {
+        const saved = localStorage.getItem('custom_personas');
+        if (saved) {
+            try {
+                setCustom(JSON.parse(saved));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    }, []);
+
+    const saveCustom = (list) => {
+        setCustom(list);
+        localStorage.setItem('custom_personas', JSON.stringify(list));
+    };
+
+    const handleCreate = (e) => {
+        e.preventDefault();
+        if (!form.title.trim() || !form.prompt.trim()) return;
+        const persona = {
+            id: `custom-${Date.now()}`,
+            title: form.title.trim(),
+            subtitle: form.subtitle.trim() || 'Пользовательский персонаж',
+            userSummary: form.userSummary.trim() || 'Пользовательский характер',
+            prompt: form.prompt.trim(),
+        };
+        const next = [persona, ...custom];
+        saveCustom(next);
+        setForm({ title: '', subtitle: '', userSummary: '', prompt: '' });
+    };
+
+    const handleDelete = (id) => {
+        const next = custom.filter(p => p.id !== id);
+        saveCustom(next);
+    };
+
+    const cards = useMemo(() => [...custom, ...characters], [custom]);
 
     const handleStart = async (persona) => {
         const dialog = await startPersonaDialog(persona);
@@ -186,6 +230,54 @@ export default function Personas() {
                 </div>
             </div>
 
+            <div className="mb-8">
+                <div className="flex items-center gap-2 mb-3">
+                    <Plus className="w-4 h-4 text-indigo-600" />
+                    <h2 className="text-lg font-semibold text-slate-900">Создай своего персонажа</h2>
+                    <span className="text-xs text-slate-500">(описание будет скрыто и применится как системный промпт)</span>
+                </div>
+                <form onSubmit={handleCreate} className="grid gap-3 md:grid-cols-2 bg-white/80 border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div className="space-y-2">
+                        <label className="text-xs text-slate-600">Имя персонажа *</label>
+                        <input
+                            required
+                            value={form.title}
+                            onChange={e => setForm({ ...form, title: e.target.value })}
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="Напр.: Мудрый наставник"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-xs text-slate-600">Подзаголовок</label>
+                        <input
+                            value={form.subtitle}
+                            onChange={e => setForm({ ...form, subtitle: e.target.value })}
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="Короткая роль"
+                        />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                        <label className="text-xs text-slate-600">Полное описание / системный промпт *</label>
+                        <textarea
+                            required
+                            value={form.prompt}
+                            onChange={e => setForm({ ...form, prompt: e.target.value })}
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 min-h-[120px]"
+                            placeholder="Полный характер, стиль речи, ограничения. Не увидит пользователь."
+                        />
+                    </div>
+                    <div className="md:col-span-2 flex justify-end">
+                        <button
+                            type="submit"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
+                        >
+                            <Save className="w-4 h-4" />
+                            Сохранить персонажа
+                        </button>
+                    </div>
+                </form>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {cards.map((persona) => (
                     <div
@@ -203,6 +295,15 @@ export default function Personas() {
                         </div>
                 <p className="text-sm text-slate-700 flex-1">{persona.userSummary}</p>
                 <div className="mt-4 flex justify-end">
+                            {persona.id.startsWith('custom-') && (
+                                <button
+                                    onClick={() => handleDelete(persona.id)}
+                                    className="px-3 py-2 mr-2 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    title="Удалить персонажа"
+                                >
+                                    <Trash className="w-4 h-4" />
+                                </button>
+                            )}
                             <button
                                 onClick={() => handleStart(persona)}
                                 className={clsx(
